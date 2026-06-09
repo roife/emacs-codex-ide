@@ -200,7 +200,22 @@
   (should (codex-ide-config-applies-to-live-session-p 'approval-policy))
   (should (codex-ide-config-applies-to-live-session-p 'sandbox-mode))
   (should (codex-ide-config-applies-to-live-session-p 'reasoning-effort))
+  (should (codex-ide-config-applies-to-live-session-p 'service-tier))
   (should (codex-ide-config-applies-to-live-session-p 'personality)))
+
+(ert-deftest codex-ide-config-service-tier-request-value-maps-user-values ()
+  (let ((project-dir (codex-ide-test--make-temp-project))
+        (codex-ide-service-tier nil))
+    (codex-ide-test-with-fixture project-dir
+				 (codex-ide-test-with-fake-processes
+				  (let ((session (codex-ide--create-process-session)))
+				    (should-not (codex-ide-config-service-tier-request-value session))
+				    (codex-ide-config-set-session-value 'service-tier 'fast session)
+				    (should (equal (codex-ide-config-service-tier-request-value session)
+						   "priority"))
+				    (codex-ide-config-set-session-value 'service-tier 'standard session)
+				    (should (equal (codex-ide-config-service-tier-request-value session)
+						   "default")))))))
 
 (ert-deftest codex-ide-config-format-apply-message-omits-live-session-restart-note-for-turn-scoped-settings ()
   (should
@@ -222,13 +237,22 @@
   (should
    (equal
     (codex-ide-config-format-apply-message 'reasoning-effort "high" 'this-session 1)
-    "Codex Reasoning Effort set to high for this session.")))
+    "Codex Reasoning Effort set to high for this session."))
+  (should
+   (equal
+    (codex-ide-config-format-apply-message 'service-tier 'fast 'this-session 1)
+    "Codex Service Tier set to fast for this session."))
+  (should
+   (equal
+    (codex-ide-config-format-apply-message 'service-tier 'standard 'all-sessions 2)
+    "Codex Service Tier set to standard for 2 live sessions and future sessions.")))
 
 (ert-deftest codex-ide-thread-start-params-use-session-aware-config ()
   (let ((project-dir (codex-ide-test--make-temp-project))
         (codex-ide-model "gpt-5.4")
         (codex-ide-approval-policy "on-request")
         (codex-ide-sandbox-mode "workspace-write")
+        (codex-ide-service-tier 'fast)
         (codex-ide-personality "pragmatic"))
     (codex-ide-test-with-fixture project-dir
 				 (codex-ide-test-with-fake-processes
@@ -236,12 +260,14 @@
 				    (codex-ide-config-set-session-value 'model "gpt-5.4-mini" session)
 				    (codex-ide-config-set-session-value 'approval-policy "never" session)
 				    (codex-ide-config-set-session-value 'sandbox-mode "read-only" session)
+				    (codex-ide-config-set-session-value 'service-tier 'standard session)
 				    (codex-ide-config-set-session-value 'personality "friendly" session)
 				    (should (equal (codex-ide--thread-start-params session)
 						   `((cwd . ,(codex-ide--get-working-directory))
 						     (approvalPolicy . "never")
 						     (sandbox . "read-only")
 						     (personality . "friendly")
+						     (serviceTier . "default")
 						     (model . "gpt-5.4-mini")))))))))
 
 (ert-deftest codex-ide-submit-uses-session-aware-turn-config ()
@@ -250,6 +276,7 @@
         (codex-ide-approval-policy "on-request")
         (codex-ide-sandbox-mode "workspace-write")
         (codex-ide-reasoning-effort "medium")
+        (codex-ide-service-tier 'standard)
         (codex-ide-personality "pragmatic")
         (submitted nil))
     (codex-ide-test-with-fixture project-dir
@@ -260,6 +287,7 @@
 				    (codex-ide-config-set-session-value 'sandbox-mode "read-only" session)
 				    (codex-ide-config-set-session-value 'model "gpt-5.4-mini" session)
 				    (codex-ide-config-set-session-value 'reasoning-effort "high" session)
+				    (codex-ide-config-set-session-value 'service-tier 'fast session)
 				    (codex-ide-config-set-session-value 'personality "friendly" session)
 				    (with-current-buffer (codex-ide-session-buffer session)
 				      (codex-ide--insert-input-prompt session "Explain this")
@@ -273,6 +301,8 @@
 						   '((type . "readOnly"))))
 				    (should (equal (alist-get 'model submitted) "gpt-5.4-mini"))
 				    (should (equal (alist-get 'effort submitted) "high"))
+				    (should (equal (alist-get 'serviceTier submitted)
+						   "priority"))
 				    (should (equal (alist-get 'personality submitted) "friendly")))))))
 
 (provide 'codex-ide-config-tests)

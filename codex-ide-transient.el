@@ -37,6 +37,7 @@
 (defvar codex-ide-cli-extra-flags)
 (defvar codex-ide-model)
 (defvar codex-ide-reasoning-effort)
+(defvar codex-ide-service-tier)
 (defvar codex-ide-running-submit-action)
 (defvar codex-ide-approval-policy)
 (defvar codex-ide-sandbox-mode)
@@ -149,6 +150,22 @@
 			    'reasoning-effort
 			    (unless (string-empty-p value) value))))
 
+(transient-define-suffix codex-ide--set-service-tier (&optional value)
+			 "Set `codex-ide-service-tier'."
+			 :description "Set service tier"
+			 :transient nil
+			 (interactive)
+			 (let ((value
+				(or value
+				    (let ((input
+					   (codex-ide-config-read-value
+					    'service-tier)))
+				      (unless (string-empty-p input)
+					(intern input))))))
+			   (codex-ide-config-apply-interactively
+			    'service-tier
+			    value)))
+
 (defun codex-ide--running-submit-action-label ()
   "Return a short label for `codex-ide-running-submit-action'."
   (or (car (rassoc codex-ide-running-submit-action
@@ -228,6 +245,7 @@
   (customize-save-variable 'codex-ide-cli-extra-flags codex-ide-cli-extra-flags)
   (customize-save-variable 'codex-ide-model codex-ide-model)
   (customize-save-variable 'codex-ide-reasoning-effort codex-ide-reasoning-effort)
+  (customize-save-variable 'codex-ide-service-tier codex-ide-service-tier)
   (customize-save-variable 'codex-ide-running-submit-action
                            codex-ide-running-submit-action)
   (customize-save-variable 'codex-ide-approval-policy codex-ide-approval-policy)
@@ -275,6 +293,7 @@
 			 [["Agent"
 			   ("m" "Set model" codex-ide--set-model)
 			   ("r" "Set reasoning effort" codex-ide--set-reasoning-effort)
+			   ("t" "Set service tier" codex-ide--set-service-tier)
 			   ("a" "Set approval policy" codex-ide--set-approval-policy)
 			   ("s" "Set sandbox mode" codex-ide--set-sandbox-mode)
 			   ("p" "Set personality" codex-ide--set-personality)]

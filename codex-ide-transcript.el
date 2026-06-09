@@ -59,6 +59,8 @@
                   (session &key newly-created select))
 (declare-function codex-ide--sync-prompt-minor-mode "codex-ide-session-mode" (&optional session))
 (declare-function codex-ide-config-effective-value "codex-ide-config" (key &optional session))
+(declare-function codex-ide-config-format-value "codex-ide-config" (value))
+(declare-function codex-ide-config-service-tier-request-value "codex-ide-config" (&optional session))
 (declare-function codex-ide-log-message "codex-ide-log" (session format-string &rest args))
 
 (defvar codex-ide-log-max-lines)
@@ -1039,18 +1041,26 @@ When DRAFT is nil, preserve the current active prompt text."
 
 (defun codex-ide--format-model-summary (&optional session)
   "Return a compact header summary for SESSION's model."
-  (let ((model (and session
-                    (codex-ide--server-model-name session)))
-        (effort (and session
-                     (or (codex-ide--session-metadata-get session :reasoning-effort)
-                         codex-ide-reasoning-effort))))
+  (let* ((model (and session
+                     (codex-ide--server-model-name session)))
+         (effort (and session
+                      (or (codex-ide--session-metadata-get session :reasoning-effort)
+                          codex-ide-reasoning-effort)))
+         (service-tier (and session
+                            (codex-ide-config-effective-value
+                             'service-tier
+                             session)))
+         (details (delq nil (list effort service-tier))))
     (unless model
       (codex-ide--ensure-server-model-name session))
     (when model
       (format "Model: %s%s"
               model
-              (if effort
-                  (format " (%s)" effort)
+              (if details
+                  (format " (%s)"
+                          (mapconcat #'codex-ide-config-format-value
+                                     details
+                                     ", "))
                 "")))))
 
 (defun codex-ide--format-rate-limit-window-label (window)
@@ -4739,6 +4749,9 @@ Mutating the returned table does not update the canonical approval store."
          `((sandboxPolicy . ,sandbox-policy)))
      ,@(when-let* ((model (codex-ide-config-effective-value 'model session)))
          `((model . ,model)))
+     ,@(when-let* ((service-tier
+                    (codex-ide-config-service-tier-request-value session)))
+         `((serviceTier . ,service-tier)))
      ,@(when-let* ((effort (codex-ide-config-effective-value
                             'reasoning-effort
                             session)))

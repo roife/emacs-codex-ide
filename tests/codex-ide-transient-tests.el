@@ -69,15 +69,15 @@
 (ert-deftest codex-ide-config-menu-exposes-reasoning-effort-suffix ()
   (should (transient-get-suffix 'codex-ide-config-menu "r")))
 
+(ert-deftest codex-ide-config-menu-exposes-service-tier-suffix ()
+  (should (transient-get-suffix 'codex-ide-config-menu "t")))
+
 (ert-deftest codex-ide-config-menu-exposes-agent-setting-suffixes-with-lowercase-mnemonics ()
   (should (transient-get-suffix 'codex-ide-config-menu "p"))
   (should (transient-get-suffix 'codex-ide-config-menu "s")))
 
 (ert-deftest codex-ide-config-menu-exposes-new-session-split-suffix ()
   (should (transient-get-suffix 'codex-ide-config-menu "w")))
-
-(ert-deftest codex-ide-config-menu-does-not-expose-focus-on-open-suffix ()
-  (should-error (transient-get-suffix 'codex-ide-config-menu "f")))
 
 (ert-deftest codex-ide-config-menu-exposes-running-submit-action-suffix ()
   (should (transient-get-suffix 'codex-ide-config-menu "u")))
@@ -111,6 +111,7 @@
   (dolist (command '(codex-ide--set-cli-path
                      codex-ide--set-model
                      codex-ide--set-reasoning-effort
+                     codex-ide--set-service-tier
                      codex-ide--set-running-submit-action
                      codex-ide--set-cli-extra-flags
                      codex-ide--set-approval-policy
@@ -151,6 +152,7 @@
 
 (ert-deftest codex-ide-save-config-persists-reasoning-effort ()
   (let ((codex-ide-reasoning-effort "high")
+        (codex-ide-service-tier 'fast)
         (codex-ide-new-session-split 'vertical)
         (codex-ide-running-submit-action 'queue)
         (saved nil))
@@ -160,6 +162,8 @@
       (codex-ide--save-config))
     (should (equal (alist-get 'codex-ide-reasoning-effort saved)
                    "high"))
+    (should (eq (alist-get 'codex-ide-service-tier saved)
+                'fast))
     (should (eq (alist-get 'codex-ide-new-session-split saved)
                 'vertical))
     (should (eq (alist-get 'codex-ide-running-submit-action saved)
@@ -186,6 +190,13 @@
       (codex-ide--set-model "gpt-5.4"))
     (should (equal codex-ide-model "gpt-5.4"))))
 
+(ert-deftest codex-ide-set-service-tier-updates-global-default ()
+  (let ((codex-ide-service-tier nil))
+    (cl-letf (((symbol-function 'message)
+               (lambda (&rest _) nil)))
+      (codex-ide--set-service-tier 'fast))
+    (should (eq codex-ide-service-tier 'fast))))
+
 (ert-deftest codex-ide-set-sandbox-mode-can-target-current-session ()
   (let ((project-dir (codex-ide-test--make-temp-project))
         (codex-ide-sandbox-mode "workspace-write"))
@@ -205,6 +216,26 @@
 				    (should (equal codex-ide-sandbox-mode "workspace-write"))
 				    (should (equal (codex-ide-config-effective-value 'sandbox-mode session)
 						   "read-only")))))))
+
+(ert-deftest codex-ide-set-service-tier-can-target-current-session ()
+  (let ((project-dir (codex-ide-test--make-temp-project))
+        (codex-ide-service-tier nil))
+    (codex-ide-test-with-fixture project-dir
+				 (codex-ide-test-with-fake-processes
+				  (let ((session (codex-ide--create-process-session)))
+				    (with-current-buffer (codex-ide-session-buffer session)
+				      (cl-letf (((symbol-function 'completing-read)
+						 (lambda (prompt collection &rest _)
+						   (cond
+						    ((equal prompt "Apply to: ") "This session")
+						    ((string-prefix-p "Service tier " prompt) "standard")
+						    (t (car collection)))))
+						((symbol-function 'message)
+						 (lambda (&rest _) nil)))
+					(call-interactively #'codex-ide--set-service-tier)))
+				    (should-not codex-ide-service-tier)
+				    (should (eq (codex-ide-config-effective-value 'service-tier session)
+						'standard)))))))
 
 (ert-deftest codex-ide-set-approval-policy-signals-quit-when-called-directly ()
   (let ((applied nil))

@@ -45,6 +45,7 @@
 (defvar codex-ide-approval-policy)
 (defvar codex-ide-sandbox-mode)
 (defvar codex-ide-personality)
+(defvar codex-ide-service-tier)
 (defvar codex-ide-thread-list-default-limit)
 
 (defun codex-ide--next-request-id (&optional session)
@@ -151,6 +152,9 @@
                                 session))
             (sandbox . ,(codex-ide-config-effective-value 'sandbox-mode session))
             (personality . ,(codex-ide-config-effective-value 'personality session))
+            ,@(when-let* ((service-tier
+                           (codex-ide-config-service-tier-request-value session)))
+                `((serviceTier . ,service-tier)))
             ,@(when-let* ((model (codex-ide-config-effective-value 'model session)))
                 `((model . ,model)))))))
 
@@ -181,6 +185,9 @@
                                 session))
             (sandbox . ,(codex-ide-config-effective-value 'sandbox-mode session))
             (personality . ,(codex-ide-config-effective-value 'personality session))
+            ,@(when-let* ((service-tier
+                           (codex-ide-config-service-tier-request-value session)))
+                `((serviceTier . ,service-tier)))
             ,@(when-let* ((model (codex-ide-config-effective-value 'model session)))
                 `((model . ,model)))))))
 

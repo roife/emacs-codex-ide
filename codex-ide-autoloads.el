@@ -27,6 +27,12 @@
 (defvar codex-ide-reasoning-effort nil
   "Optional reasoning effort for new Codex turns.")
 (custom-autoload 'codex-ide-reasoning-effort "codex-ide" t)
+(defvar codex-ide-service-tier nil
+  "Optional service tier preference for new or resumed threads and later turns.
+
+When nil, Codex chooses its default service tier.  The symbol `fast' requests
+Fast mode.  The symbol `standard' explicitly clears Fast mode.")
+(custom-autoload 'codex-ide-service-tier "codex-ide" t)
 (defvar codex-ide-running-submit-action 'steer
   "Action used by `codex-ide-submit' while a Codex turn is running.")
 (custom-autoload 'codex-ide-running-submit-action "codex-ide" t)

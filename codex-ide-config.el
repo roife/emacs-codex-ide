@@ -23,6 +23,7 @@
 
 (defvar codex-ide-model)
 (defvar codex-ide-reasoning-effort)
+(defvar codex-ide-service-tier)
 (defvar codex-ide-approval-policy)
 (defvar codex-ide-sandbox-mode)
 (defvar codex-ide-personality)
@@ -85,7 +86,15 @@
      :allow-empty t
      :global-var codex-ide-reasoning-effort
      :applies-to-live-session t
-     :protocol-key effort))
+     :protocol-key effort)
+    (service-tier
+     :label "service tier"
+     :prompt "Service tier"
+     :choices ("fast" "standard")
+     :allow-empty t
+     :global-var codex-ide-service-tier
+     :applies-to-live-session t
+     :protocol-key serviceTier))
   "Descriptor table for session-aware Codex IDE settings.")
 
 (defun codex-ide-config--descriptor (key)
@@ -138,6 +147,15 @@
   (if (stringp value)
       value
     (format "%s" value)))
+
+(defun codex-ide-config-service-tier-request-value (&optional session)
+  "Return app-server `serviceTier' request value for SESSION.
+
+Nil means Codex should use its configured default.  The user-facing
+\"standard\" choice maps to app-server's explicit standard-routing sentinel."
+  (pcase (codex-ide-config-effective-value 'service-tier session)
+    ('fast "priority")
+    ('standard "default")))
 
 (defun codex-ide-config--live-sessions ()
   "Return all currently live non-query Codex sessions."

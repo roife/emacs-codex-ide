@@ -3926,6 +3926,20 @@
 					(should (string-match-p "Model: gpt-5\\.4 (high)"
 								(format-mode-line header-line-format)))))))))
 
+  (ert-deftest codex-ide-header-line-shows-fast-service-tier-when-set ()
+    (let ((project-dir (codex-ide-test--make-temp-project))
+          (codex-ide-service-tier 'fast))
+      (codex-ide-test-with-fixture project-dir
+				   (codex-ide-test-with-fake-processes
+				    (let ((session (codex-ide--create-process-session)))
+				      (codex-ide--session-metadata-put session :model-name "gpt-5.4")
+				      (codex-ide--session-metadata-put session :reasoning-effort "medium")
+				      (with-current-buffer (codex-ide-session-buffer session)
+					(codex-ide--update-header-line session)
+					(should (string-match-p
+                                                 "Model: gpt-5\\.4 (medium, fast)"
+						 (format-mode-line header-line-format)))))))))
+
   (ert-deftest codex-ide-header-line-prefers-session-model-over-global-default ()
     (let ((project-dir (codex-ide-test--make-temp-project))
           (codex-ide-model "gpt-5.4"))
